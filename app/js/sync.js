@@ -56,7 +56,7 @@ async function fotosAbgleichen() {
       await store.fotoHochgeladen(id);
     }
     const da = await store.fotoVorhanden();
-    const fehlend = store.liste("foto", (f) => !da.has(f.id)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 30);
+    const fehlend = [...store.liste("foto"), ...store.liste("beleg")].filter((f) => !da.has(f.id)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 30);
     n = 0;
     for (const f of fehlend) {
       setzen({ fotos: `Fotos laden ${++n}/${fehlend.length}` });

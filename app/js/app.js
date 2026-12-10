@@ -5,6 +5,7 @@ import * as fotos from "./fotos.js";
 import * as preise from "./preise.js";
 import * as dokument from "./dokument.js";
 import * as ki from "./ki.js";
+import * as geld from "./geld.js";
 import { $, esc, zahl, fmt, euro, heute, datum, nachDatum, formular, herunterladen, dialog } from "./ui.js";
 
 const inhalt = $("#inhalt");
@@ -84,10 +85,12 @@ function ansichtListe() {
     .sort((a, b) => (a.status === "laufend" ? 0 : 1) - (b.status === "laufend" ? 0 : 1) || b.updatedAt - a.updatedAt);
 
   const bestellen = store.liste("material", (m) => m.status === "zu_bestellen" && store.get(m.baustelleId)).length;
+  const geldHinweise = geld.hinweisZahl();
   inhalt.innerHTML = `
     <div class="knopfreihe oben">
       <a class="btn" href="#/preise">📋 Preisliste</a>
       <a class="btn ${bestellen ? "hinweis-btn" : ""}" href="#/bestellen">🛒 Bestellungen${bestellen ? ` <span class="zaehler">${bestellen}</span>` : ""}</a>
+      <a class="btn ${geldHinweise ? "hinweis-btn" : ""}" href="#/geld">💶 Geld${geldHinweise ? ` <span class="zaehler">${geldHinweise}</span>` : ""}</a>
     </div>
     <div class="suchzeile">
       <input id="suche" type="search" placeholder="Suchen: Name, Kunde, Ort …" value="${esc(sessionStorage.getItem("suche") || "")}">
@@ -139,7 +142,7 @@ async function baustelleBearbeiten(b) {
   else zeigen();
 }
 
-const TABS = [["info", "Info"], ["masse", "Maße"], ["stunden", "Stunden"], ["material", "Material"], ["plaene", "Pläne"], ["fotos", "Fotos"]];
+const TABS = [["info", "Info"], ["masse", "Maße"], ["stunden", "Stunden"], ["material", "Material"], ["plaene", "Pläne"], ["fotos", "Fotos"], ["geld", "Geld"]];
 
 function ansichtBaustelle(id, tab = "info") {
   const b = store.get(id);
@@ -150,7 +153,7 @@ function ansichtBaustelle(id, tab = "info") {
     <div id="tab"></div>`;
   const ziel = $("#tab");
   inhalt.querySelector(".unter-tabs a.aktiv")?.scrollIntoView({ block: "nearest", inline: "center" });
-  ({ info: tabInfo, masse: tabMasse, stunden: tabStunden, material: preise.tabMaterial, plaene: tabPlaene, fotos: tabFotos }[tab] || tabInfo)(b, ziel);
+  ({ info: tabInfo, masse: tabMasse, stunden: tabStunden, material: preise.tabMaterial, plaene: tabPlaene, fotos: tabFotos, geld: geld.tabBaustelle }[tab] || tabInfo)(b, ziel);
 }
 
 function tabInfo(b, ziel) {
@@ -573,6 +576,7 @@ function zeigen() {
   else if (teile[0] === "preise") preise.ansichtPreisliste(kopf, inhalt, teile[1] || "material");
   else if (teile[0] === "dok" && teile[1]) dokument.ansicht(kopf, inhalt, teile[1], teile[2]);
   else if (teile[0] === "bestellen") preise.ansichtBestellen(kopf, inhalt);
+  else if (teile[0] === "geld") geld.ansicht(kopf, inhalt, teile[1] || "");
   else ansichtListe();
 }
 
@@ -603,6 +607,8 @@ dialog.addEventListener("close", () => { if (neuZeichnenAusstehend && !aktueller
   }
   preise.init({ zeigen, angebotEinlesen: ki.angebotEinlesen });
   ki.init({ zeigen });
+  geld.init({ zeigen });
+  await geld.aboBuchen().catch(console.error);
   zeigen();
   sync.starten();
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});

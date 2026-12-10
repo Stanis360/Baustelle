@@ -3,6 +3,7 @@
 import * as store from "./store.js";
 import * as preise from "./preise.js";
 import { $, esc, zahl, fmt, datum, heute, formular } from "./ui.js";
+import { rechnungAusDokument } from "./geld.js";
 
 export const ARTEN = { angebot: "Angebot", rechnung: "Rechnung", aufstellung: "Aufstellung" };
 // Die Aufstellung ist die Anlage zur Rechnung: gleiche Nummer, gleiches Datum
@@ -140,6 +141,7 @@ export function ansicht(kopf, inhalt, id, art = "angebot") {
         <small class="leise">Änderungen hier gelten nur für diese Baustelle. Die Vorlage für alle änderst du unter ⚙ Einstellungen → Firmendaten.</small>
       </div>` : ""}
       <div class="knopfreihe"><button class="btn primaer" id="drucken">🖨 Drucken / als PDF speichern</button>
+        ${art === "rechnung" ? `<button class="btn" id="in-geld">💶 In Geld übernehmen</button>` : ""}
         <button class="btn" id="kunde">✎ Kundendaten &amp; Baustelle</button></div>
     </div>
 
@@ -246,14 +248,21 @@ export function ansicht(kopf, inhalt, id, art = "angebot") {
   $("#sb-daten")?.addEventListener("click", (e) => { e.preventDefault(); $("#kunde").click(); });
   $("#kunde-fehlt")?.addEventListener("click", (e) => { e.preventDefault(); $("#kunde").click(); });
   $("#kunde").onclick = () => kundeBearbeiten(store.get(id)).then(() => ansicht(kopf, inhalt, id, art));
-  $("#drucken").onclick = async () => {
-    // Nummer und Datum beim ersten Drucken festhalten und den Zähler weiterzählen
+  // Nummer und Datum beim ersten Drucken (bzw. Übernehmen ins Geld) festhalten und den Zähler weiterzählen
+  const nummerFesthalten = async () => {
     const akt = store.get(id);
     if (!akt[`${sk}Nr`]) {
       await store.speichern({ ...akt, [`${sk}Nr`]: nummer, [`${sk}Datum`]: dokDatum });
       const n = zahl(nummer);
       if (n != null && n >= nr(sk)) await firmaSpeichern({ [`nr_${sk}`]: String(n + 1) });
     }
+  };
+  $("#in-geld")?.addEventListener("click", async () => {
+    await nummerFesthalten();
+    await rechnungAusDokument(store.get(id), { nummer, datum: dokDatum, betrag: r2(netto + steuer), mwst: satz, text: text || b.name });
+  });
+  $("#drucken").onclick = async () => {
+    await nummerFesthalten();
     const alterTitel = document.title;
     document.title = `${ARTEN[art]} ${nummer} ${b.kunde || b.name}`.replace(/[\\/:*?"<>|]/g, "-");
     print();

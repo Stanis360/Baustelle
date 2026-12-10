@@ -375,3 +375,40 @@ body.vollbild { overflow: hidden; overscroll-behavior: none; }
   .bericht { padding: 0; }
   @page { margin: 15mm; }
 }
+
+/* ---------- Geld ---------- */
+.geld-ein { color: var(--gruen); }
+.geld-aus { color: var(--rot); }
+.geld-schnell { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+@media (min-width: 600px) { .geld-schnell { grid-template-columns: repeat(4, 1fr); } }
+.geld-kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+.geld-kacheln.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.geld-kacheln .kachel { padding: 10px 12px; min-width: 0; }
+.geld-kacheln .kachel b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-variant-numeric: tabular-nums; }
+.periode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 0; text-align: center; }
+.periode .btn { font-size: 22px; min-width: 52px; }
+.link-knopf { background: none; border: 0; color: var(--blau); cursor: pointer; font-size: 13px; padding: 2px; }
+.wert.geld-ein, .wert.geld-aus { font-variant-numeric: tabular-nums; }
+.status.ueberfaellig { background: color-mix(in srgb, var(--rot) 16%, transparent); color: var(--rot); }
+.rechnung-zeile { cursor: pointer; }
+.rechnung-zeile .rechts { flex: none; }
+.eintrag.vorbei { opacity: .55; }
+a.karte.zeile { align-items: center; }
+.balken-zeile + .balken-zeile { margin-top: 10px; }
+.balken { height: 6px; border-radius: 3px; background: var(--linie); margin-top: 4px; overflow: hidden; }
+.balken i { display: block; height: 100%; border-radius: 3px; background: var(--primaer); }
+.balken i.aus { background: var(--rot); }
+.balken i.ein { background: var(--gruen); }
+.kassenstand { text-align: center; display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+.kassenstand > b { font-size: 32px; font-variant-numeric: tabular-nums; }
+.beleg-feld, .dlg-extra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.beleg-feld .btn, .dlg-extra .btn { flex: 1; }
+.beleg-ansicht img { flex: 1; min-height: 0; object-fit: contain; width: 100%; }
+.beleg-leiste { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.beleg-leiste .btn { background: #222; color: #fff; border-color: #444; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60;
+  background: #222; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 15px; max-width: calc(100% - 32px);
+  box-shadow: 0 6px 20px rgba(0,0,0,.25);
+}
+@media (max-width: 480px) { .knopfreihe.oben .btn { flex: 1 1 40%; white-space: nowrap; } }

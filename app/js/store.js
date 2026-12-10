@@ -1,7 +1,8 @@
 // Lokale Datenhaltung: alles liegt in IndexedDB auf dem Gerät (funktioniert offline).
 // Beim Start wird alles in den Speicher geladen, damit die Oberfläche schnell ist.
 // Jeder Datensatz: { id, typ, updatedAt, dev, deleted?, dirty? , ...felder }
-//   typ: "baustelle" | "mass" | "stunden" | "material" | "plan"
+//   typ: "baustelle" | "mass" | "stunden" | "material" | "plan" | "foto" | "artikel" | "satz" | "firma"
+//        | "buchung" | "rechnung" | "abo" | "beleg" (Geld, siehe geld.js)
 
 const DB_NAME = "baustellen";
 let db;

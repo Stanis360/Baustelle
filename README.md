@@ -41,6 +41,14 @@ Sobald ein Gerät den **kleinen Server auf deinem PC zu Hause** erreicht, gleich
   - **📄 Lieferanten-Angebot einlesen** (Reiter Material): das PDF oder Foto eines Angebots, z.B. von Innerhofer, hochladen. Die Positionen kommen mit Menge, Einheit und deinem Nettopreis. Gefundene Artikel aus deiner Preisliste bekommen deinen Kundenpreis, alle anderen Einkauf + Aufschlag. Übernehmen lassen sie sich **einzeln** oder als **eine Position „Material laut …“**.
   - Vor der Übernahme siehst du immer eine **Vorschau zum Prüfen und Ändern**.
 - **Bericht** pro Baustelle zum Drucken oder als PDF: Arbeitszeit und Material mit Kundenpreisen, Summe netto, MwSt. und brutto. Dazu kommen Maße, Grundrisse und auf Wunsch Fotos. Die Preise lassen sich ausblenden, z.B. für einen reinen Leistungsnachweis. Den MwSt.-Satz stellst du unter ⚙ ein (Standard 20 %).
+- **💶 Geld** (Knopf auf der Startseite und Reiter „Geld“ bei jeder Baustelle), siehe [Geld](#geld):
+  - **Barausgaben** in Sekunden erfassen, mit **Foto vom Kassenzettel** und der Baustelle, für die es war
+  - **Kassenbuch** mit laufendem Kassenstand und „Kasse zählen“
+  - **Rechnungen an Kunden** (direkt aus „Angebot / Rechnung“ übernehmen) und **von Lieferanten**: offen, bald fällig, überfällig, bezahlt
+  - **Abos & Verträge** (Handy, Versicherung, Leasing, Software …): Zahlungen werden automatisch gebucht, Erinnerung an Kündigungsfristen
+  - **Übersicht** pro Monat oder Jahr: Einnahmen, Ausgaben, Gewinn, MwSt.-Überschlag, Ausgaben nach Kategorie und nach Baustelle
+  - **Pro Baustelle**: erhalten, ausgegeben, Ergebnis, Auftragswert, noch nicht abgerechnet, offene Rechnungen
+  - Export als CSV für den Steuerberater
 - **Export** aller Stunden und des Materials als CSV für Excel. Außerdem gibt es eine **Sicherung** als Datei, und der Server legt jeden Tag automatisch eine Sicherung an.
 
 Oben rechts siehst du immer den Sync-Stand:
@@ -129,6 +137,30 @@ Das gleiche Passwort trägst du dann in der App unter **⚙ Einstellungen → Sy
 - Eine Auswertung dauert meist 20 Sekunden bis 2 Minuten und kostet je nach Umfang meist **wenige Cent**. Was du verbraucht hast, siehst du in der Anthropic Console.
 - Die KI kann sich verlesen. Prüf die Vorschau, vor allem bei Plänen ohne beschriftete Raumflächen. Die Vorschau zeigt, ob ein Wert **im Plan stand**, **berechnet** oder nur **geschätzt** wurde.
 
+## Geld
+
+Auf der Startseite **💶 Geld** antippen. Oben wechselst du zwischen **Übersicht, Buchungen, Rechnungen, Abos und Kasse**.
+Bei jeder Baustelle gibt es zusätzlich den Reiter **Geld** mit allem, was zu dieser Baustelle gehört.
+
+| Was | Wie |
+|---|---|
+| **Kleine Barausgabe** (Silikon, Schrauben, Kaffee …) | **„− Ausgabe“** → Betrag, „Wofür?“, Baustelle wählen, **📎 Kassenzettel fotografieren** → Speichern |
+| **Zahlung vom Kunden** (z.B. Akonto) | Bei der Baustelle → Reiter **Geld** → **„＋ Zahlung erhalten“** |
+| **Rechnung an den Kunden** | Wie gewohnt unter **📄 Angebot / Rechnung → Rechnung**, dann **„💶 In Geld übernehmen“**. Nummer, Kunde, Betrag und MwSt. sind schon eingetragen. Die Rechnung steht danach als **offen** in der Liste. |
+| **Rechnung vom Lieferanten** | Reiter **Geld** der Baustelle → **„📥 Lieferantenrechnung“**, Rechnung abfotografieren, „Zahlbar bis“ eintragen |
+| **Rechnung ist bezahlt** | Bei der Rechnung auf **„✓ bezahlt“** tippen und wählen, wie bezahlt wurde. Die Zahlung wird automatisch gebucht. Bar bezahlte Rechnungen landen in der Kasse. |
+| **Abos & Verträge** | **Geld → Abos → ＋**: Betrag, wie oft, nächste Abbuchung. Jede Zahlung wird am Fälligkeitstag automatisch als Ausgabe eingetragen. |
+| **Kasse** | Zu Beginn einmal **„Kasse zählen“** (= Anfangsbestand). Weicht der Betrag später ab, bucht die App auf Wunsch eine Kassendifferenz. |
+
+Auf der Startseite zeigt der Knopf **💶 Geld** eine Zahl, wenn Kundenrechnungen überfällig sind, Lieferantenrechnungen bald fällig werden
+oder eine Kündigungsfrist naht.
+
+**Gut zu wissen:**
+- Geld-Einträge und Belege werden wie alles andere über den Server zu Hause abgeglichen. Die Belege liegen wie Fotos in `daten/fotos/`.
+- „Privatentnahme“, „Privateinlage“ und „Anfangsbestand“ zählen zur Kasse, aber nicht zum Gewinn.
+- Die MwSt.-Anzeige ist nur ein grober Überschlag aus den eingetragenen Beträgen. Die App ersetzt keine Buchhaltung und kein Registro.
+- **Buchungen → „… als CSV (Excel)“** lädt den Monat oder das Jahr mit Brutto, Netto, MwSt., Kategorie, Baustelle und Zahlungsart herunter.
+
 ## Wie der Sync funktioniert
 
 - Jede Änderung wird **sofort auf dem Gerät** gespeichert.
@@ -163,6 +195,7 @@ app/js/grundriss.js  Grundriss-Editor (SVG)
 app/js/fotos.js      Fotos verkleinern, Vollbild-Ansicht
 app/js/preise.js     Preisliste, Stundensätze, Material + Bestellstatus, Bestellliste
 app/js/dokument.js   Angebot / Rechnung, Firmendaten
+app/js/geld.js       Geld: Buchungen, Kasse, Rechnungen, Abos, Belege, Reiter „Geld“ pro Baustelle
 app/js/ki.js         KI-Assistent: Plan auslesen, Lieferanten-Angebot einlesen (Vorschau + Übernahme)
 ki.js                KI-Auswertung auf dem Server (Claude, Anthropic-SDK), Schlüssel in daten/ki.json
 app/js/ui.js         Gemeinsame Hilfen (Formular-Dialog, Formatierung)
