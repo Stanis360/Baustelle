@@ -9,12 +9,14 @@
 //    PORT=8080            Port des Servers
 //    PASSWORT=geheim      Sync nur mit diesem Passwort erlauben
 //    DATEN=./daten        Ordner für die Daten und Sicherungen
+//    DRIVE_ORDNER=...     Sortierte Kopie für Google Drive, z.B. "G:\Meine Ablage\Arbeit"
 // =====================================================================
 "use strict";
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const { execFile } = require("child_process");
 
 const PORT = Number(process.env.PORT) || 8080;
 const PASSWORT = process.env.PASSWORT || "";
@@ -24,6 +26,9 @@ const DATEI = path.join(DATEN_ORDNER, "daten.json");
 const FOTO_ORDNER = path.join(DATEN_ORDNER, "fotos");
 const MAX_SICHERUNGEN = 30;
 const ki = require("./ki");
+const drive = require("./drive");
+const DOK_ORDNER = path.join(DATEN_ORDNER, "dokumente");
+const DRIVE_ORDNER = process.env.DRIVE_ORDNER ? path.resolve(process.env.DRIVE_ORDNER) : "";
 
 fs.mkdirSync(FOTO_ORDNER, { recursive: true });
 ki.init(DATEN_ORDNER);
@@ -51,6 +56,7 @@ function speichern() {
     fs.writeFileSync(tmp, JSON.stringify(bestand));
     fs.renameSync(tmp, DATEI);
     tagesSicherung();
+    spiegel.anstossen();
   }, 300);
 }
 
@@ -62,6 +68,68 @@ function tagesSicherung() {
   if (!fs.existsSync(ziel)) fs.copyFileSync(DATEI, ziel);
   const alle = fs.readdirSync(ordner).filter((f) => f.startsWith("daten-")).sort();
   for (const alt of alle.slice(0, Math.max(0, alle.length - MAX_SICHERUNGEN))) fs.unlinkSync(path.join(ordner, alt));
+}
+
+// ---------- Drive-Spiegel ----------
+if (DRIVE_ORDNER && path.resolve(DRIVE_ORDNER).startsWith(DATEN_ORDNER)) {
+  console.error("FEHLER: DRIVE_ORDNER darf nicht im Daten-Ordner liegen.");
+  process.exit(1);
+}
+const spiegel = drive.starten({
+  ziel: DRIVE_ORDNER,
+  holen: () => ({ records: bestand.records, fotoDatei, dokOrdner: DOK_ORDNER, sicherungOrdner: path.join(DATEN_ORDNER, "sicherungen") }),
+});
+
+// ---------- Dokumente als PDF ----------
+// Edge (auf jedem Windows-PC dabei) oder Chrome druckt die Seite ohne Fenster als PDF.
+function browserFinden() {
+  const kandidaten = [
+    process.env.BROWSER_PFAD,
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe"),
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/microsoft-edge", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+  ];
+  return kandidaten.find((k) => k && fs.existsSync(k)) || "";
+}
+function alsPdf(htmlDatei, pdfDatei) {
+  const browser = browserFinden();
+  if (!browser) return Promise.resolve(false);
+  const profil = fs.mkdtempSync(path.join(os.tmpdir(), "baustelle-pdf-"));
+  const args = ["--headless", "--disable-gpu", "--no-sandbox", "--no-first-run", "--no-pdf-header-footer", "--print-to-pdf-no-header",
+    `--user-data-dir=${profil}`, `--print-to-pdf=${pdfDatei}`, require("url").pathToFileURL(htmlDatei).href];
+  return new Promise((ok) => execFile(browser, args, { timeout: 60000, windowsHide: true }, () => {
+    fs.rm(profil, { recursive: true, force: true }, () => {});
+    ok(fs.existsSync(pdfDatei) && fs.statSync(pdfDatei).size > 0);
+  }));
+}
+async function dokumentSpeichern({ baustelleId, name, html }) {
+  if (!ID_OK.test(baustelleId || "")) throw new Error("Ungültige Baustelle");
+  if (typeof html !== "string" || !html) throw new Error("Kein Inhalt");
+  const ordner = path.join(DOK_ORDNER, baustelleId);
+  fs.mkdirSync(ordner, { recursive: true });
+  const basis = drive.dateiname(name || "Dokument");
+  const tmp = path.join(os.tmpdir(), `baustelle-${Date.now()}-${Math.random().toString(36).slice(2)}.html`);
+  fs.writeFileSync(tmp, html);
+  try {
+    const pdf = path.join(ordner, basis + ".pdf");
+    const neu = pdf + ".neu.pdf";
+    if (await alsPdf(tmp, neu)) {
+      fs.renameSync(neu, pdf);
+      fs.rmSync(path.join(ordner, basis + ".html"), { force: true });
+      return { datei: basis + ".pdf", pdf: true };
+    }
+    fs.rmSync(neu, { force: true });
+    fs.copyFileSync(tmp, path.join(ordner, basis + ".html"));
+    return { datei: basis + ".html", pdf: false };
+  } finally {
+    fs.rmSync(tmp, { force: true });
+    spiegel.anstossen(500);
+  }
 }
 
 // Neuer gewinnt (Zeitstempel), bei Gleichstand entscheidet die Geräte-ID
@@ -170,6 +238,16 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (url.pathname === "/api/dokument" && req.method === "POST") {
+      try {
+        const erg = await dokumentSpeichern(JSON.parse((await body(req)).toString("utf8")));
+        console.log(`${new Date().toLocaleTimeString("de-DE")}  Dokument gespeichert: ${erg.datei}`);
+        return antwort(res, 200, { ok: true, ...erg, drive: spiegel.aktiv });
+      } catch (e) {
+        return antwort(res, 400, { fehler: String(e.message || e) });
+      }
+    }
+
     const foto = /^\/api\/foto\/([^/]+)$/.exec(url.pathname);
     if (foto) {
       const id = foto[1];
@@ -181,6 +259,7 @@ const server = http.createServer(async (req, res) => {
           fs.writeFileSync(fotoDatei(id) + ".tmp", daten);
           fs.renameSync(fotoDatei(id) + ".tmp", fotoDatei(id));
           console.log(`${new Date().toLocaleTimeString("de-DE")}  Foto empfangen (${Math.round(daten.length / 1024)} KB)`);
+          spiegel.anstossen();
           return antwort(res, 200, { ok: true });
         } catch (e) {
           return antwort(res, 400, { fehler: String(e.message || e) });
@@ -214,6 +293,7 @@ server.listen(PORT, "0.0.0.0", () => {
   for (const a of adressen) console.log(`  Im Heimnetz (Handy):  http://${a}:${PORT}`);
   console.log(`\n  Daten liegen in:      ${DATEN_ORDNER}`);
   console.log(PASSWORT ? "  Passwortschutz:       an" : "  Passwortschutz:       aus (optional: PASSWORT=... setzen)");
+  console.log(DRIVE_ORDNER ? `  Drive-Spiegel:        ${DRIVE_ORDNER}` : "  Drive-Spiegel:        aus (optional: DRIVE_ORDNER=... setzen)");
   const k = ki.status();
   console.log(`  KI-Assistent:         ${!k.paket ? "Paket fehlt (npm install)" : k.schluessel ? "bereit" : "kein API-Schlüssel (in der App unter ⚙ eintragen)"}`);
   console.log("\n  Fenster offen lassen. Beenden mit Strg+C.\n");
