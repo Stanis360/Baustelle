@@ -189,6 +189,10 @@ h2 { display: flex; align-items: center; justify-content: space-between; gap: 8p
 .ki-tabelle.angebot .ki-zeile { grid-template-columns: 26px minmax(0, 1fr) 62px 54px 70px 70px; }
 .ki-zeile input:not([type=checkbox]) { width: 100%; min-width: 0; min-height: 38px; padding: 4px 6px; font-size: 15px; border: 1px solid var(--linie); border-radius: 8px; background: var(--bg); color: var(--text); }
 .ki-zeile input[type=checkbox] { width: 20px; height: 20px; margin: 0; }
+.ki-tabelle.bank .ki-zeile { grid-template-columns: 26px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr); }
+.ki-tabelle.bank .ki-zeile .breit { grid-column: 2 / -1; }
+.ki-zeile select { width: 100%; min-width: 0; min-height: 38px; padding: 4px; font-size: 14px; border: 1px solid var(--linie); border-radius: 8px; background: var(--bg); color: var(--text); }
+.geld-schnell .geld-screenshot { grid-column: 1 / -1; }
 .ki-zeile small { grid-column: 2 / -1; font-size: 12px; color: var(--leise); margin-top: -2px; }
 .ki-quelle.gut { color: var(--gruen); }
 .ki-quelle.mittel { color: var(--blau); }

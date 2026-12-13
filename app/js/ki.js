@@ -1,4 +1,5 @@
-// KI-Assistent: Plan auslesen (Maße) und Lieferanten-Angebot einlesen (Material).
+// KI-Assistent: Plan auslesen (Maße), Lieferanten-Angebot einlesen (Material)
+// und Screenshots von Überweisungen auslesen (Buchungen, Vorschau in geld.js).
 // Die eigentliche Auswertung macht der Server zu Hause (Claude); hier: Datei
 // auswählen, hochschicken und das Ergebnis zum Prüfen und Übernehmen anzeigen.
 import * as store from "./store.js";
@@ -34,12 +35,13 @@ export async function schluesselSpeichern(apiKey) {
 }
 
 // ---------- Hilfen ----------
-function dateiWaehlen(accept) {
+function dateiWaehlen(accept, mehrere = false) {
   return new Promise((fertig) => {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = accept;
-    input.onchange = () => fertig(input.files[0] || null);
+    input.multiple = mehrere;
+    input.onchange = () => fertig(mehrere ? [...input.files] : input.files[0] || null);
     input.click();
   });
 }
@@ -80,8 +82,8 @@ async function bereitOderErklaeren() {
   return true;
 }
 
-async function auswerten(pfad, datei, extra = {}) {
-  const w = warten(pfad.endsWith("plan") ? "Plan wird ausgelesen …" : "Angebot wird eingelesen …");
+async function auswerten(pfad, datei, extra = {}, titel = "") {
+  const w = warten(titel || (pfad.endsWith("plan") ? "Plan wird ausgelesen …" : "Angebot wird eingelesen …"));
   try {
     const daten = { ...(await vorbereiten(datei)), ...extra };
     const res = await sync.roh(pfad, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten) }, 6 * 60 * 1000);
@@ -309,4 +311,23 @@ function angebotVorschau(b, erg) {
   dialog.onclose = null;
   info();
   dialog.showModal();
+}
+
+// =====================================================================
+//  Screenshots von Überweisungen / Kontobewegungen → Buchungen
+//  (liefert nur die erkannten Daten; Vorschau und Speichern macht geld.js)
+// =====================================================================
+export async function screenshotsAuslesen(hinweis = "") {
+  if (!(await bereitOderErklaeren())) return null;
+  const dateien = await dateiWaehlen("image/*,application/pdf", true);
+  if (!dateien?.length) return null;
+  const buchungen = [], hinweise = [];
+  for (let i = 0; i < dateien.length; i++) {
+    const titel = dateien.length > 1 ? `Screenshot ${i + 1} von ${dateien.length} wird gelesen …` : "Screenshot wird gelesen …";
+    const erg = await auswerten("/api/ki/ueberweisungen", dateien[i], { hinweis }, titel);
+    if (!erg) return buchungen.length ? { buchungen, hinweise, dateien } : null;
+    for (const b of erg.buchungen || []) buchungen.push({ ...b, datei: i });
+    if (erg.hinweise) hinweise.push((dateien.length > 1 ? `Bild ${i + 1}: ` : "") + erg.hinweise);
+  }
+  return { buchungen, hinweise, dateien };
 }
