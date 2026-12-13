@@ -7,6 +7,8 @@
 //   Geld/Kassenzettel/   2026-12-03_Baumarkt_45,90 €.jpg
 //   Geld/Kassenbuch 2026.csv, Geld/Rechnungen 2026.csv
 //   Sicherungen/         tägliche Sicherungen von daten.json
+//   Kunden/<Kunde>/Angebote|Rechnungen/   zusätzliche Kopie der Dokumente pro Kunde
+//                        (passt sich an einen schon vorhandenen Kunden-Ordner an, z.B. "Zimmerhofer Roland" = "Roland Zimmerhofer")
 //
 // Der Spiegel wird nur gelesen, nie zurückgelesen. Er merkt sich in ".baustellen-spiegel.json",
 // welche Dateien er selbst angelegt hat, und löscht oder ändert nur diese. Alles andere im Ordner bleibt unberührt.
@@ -15,6 +17,7 @@ const fs = require("fs");
 const path = require("path");
 
 const MANIFEST = ".baustellen-spiegel.json";
+const fremdGemeldet = new Set();
 const BOM = "\uFEFF";
 
 // ---------- Hilfen ----------
@@ -50,7 +53,20 @@ function eindeutig(belegt, name, endung = "") {
 
 // ---------- Was soll im Spiegel liegen? ----------
 // Ergebnis: Map relativer Pfad -> { text } oder { quelle } (Datei kopieren)
-function soll({ records, fotoDatei, dokOrdner, sicherungOrdner }) {
+// Vorhandenen Kunden-Ordner finden: gleiche Wörter, egal in welcher Reihenfolge und Schreibweise
+const woerter = (s) => String(s || "").toLowerCase().split(/[^0-9a-zäöüß]+/).filter(Boolean).sort().join(" ");
+function kundenOrdner(ziel, kunde) {
+  const name = dateiname(kunde);
+  if (!ziel) return name;
+  try {
+    const w = woerter(kunde);
+    const treffer = fs.readdirSync(path.join(ziel, "Kunden"), { withFileTypes: true }).find((d) => d.isDirectory() && woerter(d.name) === w);
+    if (treffer) return treffer.name;
+  } catch {}
+  return name;
+}
+
+function soll({ records, fotoDatei, dokOrdner, sicherungOrdner, ziel }) {
   const alle = Object.values(records).filter((r) => r && !r.deleted);
   const nach = (typ) => alle.filter((r) => r.typ === typ);
   const datei = new Map();
@@ -79,7 +95,11 @@ function soll({ records, fotoDatei, dokOrdner, sicherungOrdner }) {
     const dOrdner = path.join(dokOrdner, b.id);
     if (fs.existsSync(dOrdner)) {
       for (const n of fs.readdirSync(dOrdner)) {
-        if (/\.(pdf|html)$/i.test(n)) datei.set(`${ordner}/Dokumente/${n}`, { quelle: path.join(dOrdner, n) });
+        if (!/\.(pdf|html)$/i.test(n)) continue;
+        datei.set(`${ordner}/Dokumente/${n}`, { quelle: path.join(dOrdner, n) });
+        // zusätzlich beim Kunden ablegen
+        const art = /^angebot/i.test(n) ? "Angebote" : /^rechnung/i.test(n) ? "Rechnungen" : "Aufstellungen";
+        if (b.kunde) datei.set(`Kunden/${kundenOrdner(ziel, b.kunde)}/${art}/${n}`, { quelle: path.join(dOrdner, n) });
       }
     }
 
@@ -179,6 +199,8 @@ function abgleichen(ziel, gewuenscht) {
 
   for (const [rel, q] of gewuenscht) {
     const p = absolut(rel);
+    // Eine fremde Datei mit gleichem Namen (nicht von uns angelegt) wird nie überschrieben
+    if (!(rel in alt) && fs.existsSync(p)) { if (!fremdGemeldet.has(rel)) { fremdGemeldet.add(rel); console.log(`[Drive] übersprungen, Datei gibt es schon: ${rel}`); } continue; }
     let kennung;
     if (q.text != null) kennung = "t:" + require("crypto").createHash("sha1").update(q.text.replace(/Stand: .*/, "")).digest("hex");
     else { const st = fs.statSync(q.quelle); kennung = `f:${st.size}:${Math.round(st.mtimeMs)}`; }
@@ -214,7 +236,7 @@ function starten({ ziel, holen }) {
     laeuft = true;
     try {
       if (!fs.existsSync(ziel)) fs.mkdirSync(ziel, { recursive: true });
-      const erg = abgleichen(ziel, soll(holen()));
+      const erg = abgleichen(ziel, soll({ ...holen(), ziel }));
       if (erg.geschrieben || erg.geloescht) console.log(`[Drive] ${erg.geschrieben} Datei(en) aktualisiert, ${erg.geloescht} entfernt (${erg.gesamt} gesamt)`);
     } catch (e) {
       console.error("[Drive] Spiegel fehlgeschlagen:", e.message);
