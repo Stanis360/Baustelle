@@ -1,5 +1,6 @@
 // =====================================================================
-//  KI-Auswertung (Claude) für Pläne und Lieferanten-Angebote.
+//  KI-Auswertung (Claude) für Pläne, Lieferanten-Angebote und
+//  Screenshots von Überweisungen / Kontobewegungen.
 //  Läuft auf dem Server zu Hause; der API-Schlüssel verlässt den PC nicht
 //  (außer zu Anthropic). Ohne Schlüssel oder ohne installiertes Paket ist
 //  die Funktion einfach aus – der restliche Server läuft normal weiter.
@@ -125,6 +126,48 @@ Gib jede Warenposition einzeln zurück:
 - Erfinde nichts; was fehlt, ist null. Auffälligkeiten (z.B. unleserlich, Preise inkl. MwSt.) kurz in "hinweise".
 Antworte auf Deutsch, Zahlen als Dezimalzahlen (Punkt).`;
 
+const UEBERWEISUNG_SCHEMA = {
+  type: "object",
+  properties: {
+    bank: textOderNull,
+    buchungen: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          datum: textOderNull,
+          betrag: { type: "number" },
+          richtung: { type: "string", enum: ["aus", "ein"] },
+          partner: textOderNull,
+          verwendungszweck: textOderNull,
+          zahlungsart: { anyOf: [{ type: "string", enum: ["ueberweisung", "lastschrift", "karte", "online", "bar"] }, { type: "null" }] },
+          kategorie: textOderNull,
+          unsicher: textOderNull,
+        },
+        required: ["datum", "betrag", "richtung", "partner", "verwendungszweck", "zahlungsart", "kategorie", "unsicher"],
+        additionalProperties: false,
+      },
+    },
+    hinweise: textOderNull,
+  },
+  required: ["bank", "buchungen", "hinweise"],
+  additionalProperties: false,
+};
+
+const UEBERWEISUNG_ANWEISUNG = `Du liest Screenshots oder PDFs aus Banking-Apps und Kontoauszügen aus (z.B. Sparkasse, Raiffeisen, Revolut, Nexi; Deutsch oder Italienisch) für die Buchhaltung eines kleinen Handwerksbetriebs.
+Gib jede einzelne Kontobewegung bzw. Überweisung zurück:
+- datum im Format JJJJ-MM-TT (Buchungs- oder Ausführungsdatum). Fehlt das Jahr, nimm das Jahr aus dem Hinweis des Benutzers. Unlesbar: null.
+- betrag immer als POSITIVE Zahl in Euro (Punkt als Dezimaltrennzeichen). Die Richtung kommt in "richtung".
+- richtung: "aus" = Geld geht vom Konto weg (Minus, Belastung, addebito, Überweisung an …), "ein" = Geld kommt herein (Plus, Gutschrift, accredito, von …).
+- partner: Empfänger bzw. Auftraggeber (Name der Firma oder Person), kurz und ohne IBAN.
+- verwendungszweck: Zahlungsgrund / causale, kurz. Rechnungsnummern behalten.
+- zahlungsart: ueberweisung (bonifico/SEPA), lastschrift (addebito diretto/SDD/Dauerauftrag), karte (POS/Bancomat/Kreditkarte), online (PayPal u.ä.), bar (Barbehebung/Einzahlung), sonst null.
+- kategorie: wähle die passendste aus den Listen im Hinweis des Benutzers, sonst null.
+- unsicher: kurz, was unklar ist (z.B. "Betrag teilweise verdeckt"), sonst null.
+- Kontostände, Salden, Zwischensummen, Werbung und vorgemerkte/abgelehnte Zahlungen NICHT als Buchung aufnehmen. Dieselbe Bewegung nur einmal.
+- Erfinde nichts. Ist nichts erkennbar, gib eine leere Liste zurück und erkläre es in "hinweise". bank: Name der Bank/App, falls erkennbar.
+Antworte auf Deutsch.`;
+
 class KiFehler extends Error {
   constructor(text, status = 400) { super(text); this.status = status; }
 }
@@ -197,4 +240,11 @@ function angebotAuslesen({ datei, mime }) {
   });
 }
 
-module.exports = { init, status, schluesselSpeichern, planAuslesen, angebotAuslesen, KiFehler };
+function ueberweisungenAuslesen({ datei, mime, hinweis }) {
+  return auswerten({
+    datei, mime, schema: UEBERWEISUNG_SCHEMA, anweisung: UEBERWEISUNG_ANWEISUNG, effort: "medium",
+    frage: "Lies alle Kontobewegungen aus diesem Screenshot aus." + (hinweis ? `\n${hinweis}` : ""),
+  });
+}
+
+module.exports = { init, status, schluesselSpeichern, planAuslesen, angebotAuslesen, ueberweisungenAuslesen, KiFehler };

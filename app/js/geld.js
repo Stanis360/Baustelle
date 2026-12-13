@@ -7,8 +7,9 @@
 import * as store from "./store.js";
 import * as preise from "./preise.js";
 import * as fotos from "./fotos.js";
+import * as ki from "./ki.js";
 import { firma } from "./dokument.js";
-import { $, esc, euro, heute, formular, herunterladen } from "./ui.js";
+import { $, esc, euro, heute, formular, herunterladen, dialog } from "./ui.js";
 
 let zeigen = () => {};
 export function init(o) { zeigen = o.zeigen; }
@@ -231,6 +232,98 @@ function knopfEinbauen(form, text, fn) {
 
 const baustellenOpt = () => [["", "– keine Baustelle (allgemein) –"], ...store.liste("baustelle").sort((a, b) => a.name.localeCompare(b.name, "de")).map((b) => [b.id, b.name])];
 const kategorien = (r) => eindeutig([...(r === "ein" ? KAT_EIN : KAT_AUS), ...store.liste("buchung", (x) => x.richtung === r).map((x) => x.kategorie)]);
+
+// ---------------------------------------------------------------------
+//  Überweisungen aus Screenshots (KI liest aus, hier prüfen und übernehmen)
+// ---------------------------------------------------------------------
+const istDoppelt = (x) => store.liste("buchung", (b) => b.datum === x.datum && b.richtung === x.richtung && Math.abs(betrag(b) - x.betrag) < 0.005).length > 0;
+
+export async function ausScreenshot() {
+  const hinweis = `Aktuelles Jahr: ${heute().slice(0, 4)}.\nKategorien für Ausgaben: ${KAT_AUS.join(", ")}.\nKategorien für Einnahmen: ${KAT_EIN.join(", ")}.`;
+  const erg = await ki.screenshotsAuslesen(hinweis);
+  if (!erg) return;
+  if (!erg.buchungen.length) { alert("Auf dem Screenshot wurden keine Überweisungen erkannt." + (erg.hinweise.length ? "\n\n" + erg.hinweise.join("\n") : "")); return; }
+  const pos = erg.buchungen.map((b) => ({ ...b, datum: /^\d{4}-\d{2}-\d{2}$/.test(b.datum || "") ? b.datum : "", betrag: Math.abs(Number(b.betrag) || 0) }));
+  const komma = (n) => (n ? n.toFixed(2).replace(".", ",") : "");
+  dialog.innerHTML = `
+    <form method="dialog" class="dlg ki-vorschau">
+      <h3>Überweisungen erkannt</h3>
+      <p class="warnbox klein">Bitte prüfen: Die KI liest die Beträge vom Screenshot. Fehler sind möglich, du kannst alles ändern. Was schon eingetragen ist (gleicher Tag, Betrag und Richtung), ist nicht angehakt und wird nicht doppelt übernommen.</p>
+      ${erg.hinweise.length ? `<p class="hinweisbox klein">${erg.hinweise.map(esc).join("<br>")}</p>` : ""}
+      <div class="ki-optionen">
+        <label class="feld"><span>Baustelle (für alle)</span><select name="baustelleId">${baustellenOpt().map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select></label>
+        <label class="feld halb"><span>MwSt. im Betrag</span><select name="mwst">${mwstOpt("0").map(([k, l]) => `<option value="${esc(k)}" ${k === "0" ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+        <label class="feld check halb"><input type="checkbox" name="beleg" checked><span>Screenshot als Beleg speichern</span></label>
+      </div>
+      <div class="ki-tabelle bank">
+        <div class="ki-zeile ki-kopf"><span></span><span>Datum</span><span>Betrag €</span><span>Art</span></div>
+        ${pos.map((p, i) => {
+          const doppelt = p.datum && istDoppelt(p);
+          return `
+          <div class="ki-zeile" data-i="${i}">
+            <input type="checkbox" name="an" ${doppelt || !p.betrag ? "" : "checked"} aria-label="übernehmen">
+            <input name="datum" type="date" value="${esc(p.datum)}">
+            <input name="betrag" inputmode="decimal" value="${komma(p.betrag)}">
+            <select name="richtung"><option value="aus" ${p.richtung !== "ein" ? "selected" : ""}>− Ausgabe</option><option value="ein" ${p.richtung === "ein" ? "selected" : ""}>＋ Einnahme</option></select>
+            <input name="partner" class="breit" value="${esc(p.partner || "")}" placeholder="Bei wem / von wem">
+            <input name="text" class="breit" value="${esc(p.verwendungszweck || "")}" placeholder="Wofür?">
+            <input name="kategorie" class="breit" list="dl-ki-kat" value="${esc(p.kategorie || "")}" placeholder="Kategorie">
+            <small class="ki-quelle ${doppelt ? "unsicher" : p.unsicher ? "mittel" : "gut"}">${[doppelt && "schon eingetragen", ZAHLUNGSARTEN[p.zahlungsart]?.[1], p.unsicher, erg.dateien.length > 1 && `Bild ${p.datei + 1}`].filter(Boolean).map(esc).join(" · ")}</small>
+          </div>`;
+        }).join("")}
+      </div>
+      <datalist id="dl-ki-kat">${eindeutig([...KAT_AUS, ...KAT_EIN]).map((k) => `<option value="${esc(k)}">`).join("")}</datalist>
+      <p class="dlg-info" data-info></p>
+      <div class="dlg-knoepfe"><span class="platz"></span>
+        <button type="button" class="btn" data-abbrechen>Abbrechen</button>
+        <button type="submit" class="btn primaer">Übernehmen</button>
+      </div>
+    </form>`;
+  const form = $("form", dialog);
+  const zeilen = () => [...form.querySelectorAll(".ki-zeile[data-i]")];
+  const lesen = (z) => {
+    const f = (n) => z.querySelector(`[name=${n}]`);
+    return { p: pos[z.dataset.i], an: f("an").checked, datum: f("datum").value, betrag: geld(f("betrag").value) || 0, richtung: f("richtung").value,
+      partner: f("partner").value.trim(), text: f("text").value.trim(), kategorie: f("kategorie").value.trim() };
+  };
+  const info = () => {
+    const r = zeilen().map(lesen).filter((x) => x.an);
+    const ein = r.filter((x) => x.richtung === "ein").reduce((a, x) => a + x.betrag, 0), aus = r.filter((x) => x.richtung === "aus").reduce((a, x) => a + x.betrag, 0);
+    $("[data-info]", form).textContent = `${r.length} von ${pos.length} übernehmen · Einnahmen ${euro(ein)} · Ausgaben ${euro(aus)}`;
+  };
+  form.addEventListener("input", info);
+  form.addEventListener("change", info);
+  $("[data-abbrechen]", form).onclick = () => dialog.close();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const r = zeilen().map(lesen).filter((x) => x.an);
+    const fehlt = r.filter((x) => !x.datum || !(x.betrag > 0));
+    if (fehlt.length) { alert(`Bei ${fehlt.length} Zeile(n) fehlt das Datum oder der Betrag. Bitte ergänzen oder das Häkchen entfernen.`); return; }
+    if (!r.length) return dialog.close();
+    const knopf = form.querySelector("[type=submit]");
+    knopf.disabled = true;
+    knopf.textContent = "Wird gespeichert …";
+    // Jeder Screenshot wird höchstens einmal als Beleg gespeichert und von allen seinen Buchungen verwendet
+    const belege = new Map();
+    for (const x of r) {
+      let belegId = "";
+      if (form.beleg.checked && erg.dateien[x.p.datei]?.type.startsWith("image/")) {
+        if (!belege.has(x.p.datei)) belege.set(x.p.datei, await belegSpeichern(erg.dateien[x.p.datei]).catch(() => ""));
+        belegId = belege.get(x.p.datei);
+      }
+      await store.speichern({
+        typ: "buchung", datum: x.datum, richtung: x.richtung, betrag: x.betrag, mwst: form.mwst.value, baustelleId: form.baustelleId.value,
+        kategorie: x.kategorie, partner: x.partner, text: x.text, zahlungsart: ZAHLUNGSARTEN[x.p.zahlungsart] ? x.p.zahlungsart : "ueberweisung", belegId,
+      });
+    }
+    dialog.close();
+    meldung(`${r.length} Buchung${r.length === 1 ? "" : "en"} übernommen`);
+    zeigen();
+  };
+  dialog.onclose = null;
+  info();
+  dialog.showModal();
+}
 
 // ---------------------------------------------------------------------
 //  Formulare
@@ -532,6 +625,7 @@ function ansichtUebersicht(inhalt) {
       <button class="btn primaer" data-neu="ein">＋ Einnahme</button>
       <button class="btn" data-neu="rechnung">🧾 Rechnung</button>
       <button class="btn" data-neu="abo">🔁 Abo</button>
+      <button class="btn geld-screenshot" data-neu="screenshot">📷 Überweisungen aus Screenshot</button>
     </div>
     ${periodeHtml()}
     <div class="kacheln geld-kacheln">
@@ -575,6 +669,7 @@ function ansichtUebersicht(inhalt) {
   inhalt.querySelectorAll("[data-neu]").forEach((b) => (b.onclick = async () => {
     const art = b.dataset.neu;
     if (art === "abo") return aboBearbeiten();
+    if (art === "screenshot") return ausScreenshot();
     if (art === "rechnung") {
       const ri = await auswahl("Welche Rechnung?", [["ausgang", "🧾 An einen Kunden (ich bekomme Geld)"], ["eingang", "📥 Von einem Lieferanten (ich muss zahlen)"]]);
       return ri && rechnungBearbeiten(null, { richtung: ri });

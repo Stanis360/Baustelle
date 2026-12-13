@@ -180,6 +180,13 @@ oder eine Kündigungsfrist naht.
 - Zusätzlich lässt sich in der App unter **⚙ → Sicherung speichern** jederzeit alles als Datei sichern und wieder einspielen
   (diese Datei enthält von den Fotos nur die Vorschaubilder).
 
+## Überweisungen aus Screenshots
+
+Unter **Geld → 📷 Überweisungen aus Screenshot** einen oder mehrere Screenshots aus der Banking-App (oder einen Kontoauszug als PDF) wählen.
+Der KI-Assistent liest Datum, Betrag, Ein/Aus, Empfänger, Zweck und einen Kategorie-Vorschlag aus. Danach alles in der Vorschau prüfen
+und mit „Übernehmen“ als Buchungen speichern. Was schon eingetragen ist (gleicher Tag, Betrag, Richtung), wird erkannt und nicht doppelt angelegt.
+Der Screenshot kann gleich als Beleg dazugespeichert werden. Braucht einen API-Schlüssel (⚙ Einstellungen → KI-Assistent).
+
 ## Alles automatisch in Google Drive (Drive-Spiegel)
 
 Der Server kann eine **schön sortierte Kopie** aller Baustellen-Daten in einen Ordner legen.
