@@ -285,6 +285,16 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+server.on("error", (e) => {
+  if (e.code === "EADDRINUSE") {
+    console.error(`\n  Der Server läuft schon (Port ${PORT} ist belegt).`);
+    console.error("  Wahrscheinlich ist noch ein anderes Fenster \"Baustellen-Server\" offen.");
+    console.error("  Dieses Fenster einfach schließen - oder das alte schließen und neu starten.\n");
+    process.exit(1);
+  }
+  throw e;
+});
+
 server.listen(PORT, "0.0.0.0", () => {
   const adressen = Object.values(os.networkInterfaces()).flat()
     .filter((a) => a && a.family === "IPv4" && !a.internal).map((a) => a.address);
