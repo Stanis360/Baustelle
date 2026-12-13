@@ -180,6 +180,44 @@ oder eine Kündigungsfrist naht.
 - Zusätzlich lässt sich in der App unter **⚙ → Sicherung speichern** jederzeit alles als Datei sichern und wieder einspielen
   (diese Datei enthält von den Fotos nur die Vorschaubilder).
 
+## Alles automatisch in Google Drive (Drive-Spiegel)
+
+Der Server kann eine **schön sortierte Kopie** aller Baustellen-Daten in einen Ordner legen.
+Liegt dieser Ordner in Google Drive, ist alles automatisch in der Cloud und auch am Handy unter „Drive“ zu sehen.
+
+```
+Arbeit/
+  Baustellen/
+    2026-11 Bad Bruneck – Zimmerhofer/
+      Fotos/        2026-11-14_10-12_Estrich fertig.jpg …
+      Dokumente/    Angebot A-2026-012.pdf, Rechnung 2026-034.pdf
+      Übersicht.txt (Kunde, Adresse, Stunden, Material, Maße, Geld)
+  Geld/
+    Kassenzettel/   2026-12-03_Baumarkt_45,90 €.jpg …
+    Kassenbuch 2026.csv   (öffnet sich in Excel)
+    Rechnungen 2026.csv
+  Sicherungen/      tägliche Sicherungen der Daten
+```
+
+**Einrichten (einmalig, Windows):**
+
+1. **Google Drive für Desktop** installieren (google.com/drive/download) und mit dem Google-Konto anmelden.
+   Danach gibt es im Explorer ein Laufwerk „Google Drive“ (meist `G:`) mit dem Ordner **Meine Ablage**.
+2. `start-windows.bat` neu starten. Der Server findet den Ordner selbst und schreibt nach `G:\Meine Ablage\Arbeit`.
+   Im Server-Fenster steht dann `Drive-Spiegel: G:\Meine Ablage\Arbeit`.
+   Anderen Ordner gewünscht? In `start-windows.bat` die Zeile `rem set "DRIVE_ORDNER=..."` anpassen und das `rem` entfernen.
+
+**Gut zu wissen:**
+
+- Der Spiegel wird nach jeder Änderung nach ein paar Sekunden aktualisiert. Umbenannte Baustellen bekommen einen neuen Ordner,
+  gelöschte Fotos verschwinden auch aus dem Spiegel (am Server liegen sie weiter unter `daten/fotos/geloescht/`).
+- Der Spiegel ist **nur eine Kopie**. Änderungen dort kommen nicht in die App zurück. Die echten Daten bleiben in `daten/`.
+- Er ändert oder löscht nur Dateien, die er selbst angelegt hat (Liste in `.baustellen-spiegel.json`).
+  Eigene Dateien im Ordner `Arbeit` bleiben unberührt.
+- **PDF in Drive speichern:** Bei Angebot und Rechnung gibt es den Knopf „☁ PDF in Drive speichern“. Der Server erstellt das PDF
+  mit Microsoft Edge (ist auf jedem Windows-PC dabei) und legt es unter `Dokumente` der Baustelle ab.
+  Ohne Drive-Spiegel landet es in `daten/dokumente/`.
+
 ## Aufbau (für Entwickler)
 
 ```
@@ -197,6 +235,7 @@ app/js/preise.js     Preisliste, Stundensätze, Material + Bestellstatus, Bestel
 app/js/dokument.js   Angebot / Rechnung, Firmendaten
 app/js/geld.js       Geld: Buchungen, Kasse, Rechnungen, Abos, Belege, Reiter „Geld“ pro Baustelle
 app/js/ki.js         KI-Assistent: Plan auslesen, Lieferanten-Angebot einlesen (Vorschau + Übernahme)
+drive.js             Drive-Spiegel: sortierte Kopie in DRIVE_ORDNER (Fotos, Dokumente, Übersicht, Kassenbuch-CSV)
 ki.js                KI-Auswertung auf dem Server (Claude, Anthropic-SDK), Schlüssel in daten/ki.json
 app/js/ui.js         Gemeinsame Hilfen (Formular-Dialog, Formatierung)
 app/sw.js            Service Worker (App offline verfügbar, nur über https/localhost)
@@ -205,4 +244,4 @@ daten/               Datenbestand + tägliche Sicherungen (wird angelegt, nicht 
 
 Sync-Protokoll: `POST /api/sync { since, changes[] }` liefert `{ seq, records[] }`. Jeder Datensatz trägt
 `id`, `typ`, `updatedAt`, `dev` und optional `deleted`. Konflikte entscheidet die neuere Änderung (`updatedAt`).
-Fotos: `PUT /api/foto/<id>` (JPEG) und `GET /api/foto/<id>`. Ein Foto-Datensatz enthält ein Vorschaubild (`thumb`).
+Fotos: `PUT /api/foto/<id>` (JPEG) und `GET /api/foto/<id>`. Dokumente: `POST /api/dokument { baustelleId, name, html }` → PDF in `daten/dokumente/<baustelleId>/`. Ein Foto-Datensatz enthält ein Vorschaubild (`thumb`).

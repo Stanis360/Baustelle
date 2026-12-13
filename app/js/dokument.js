@@ -4,6 +4,7 @@ import * as store from "./store.js";
 import * as preise from "./preise.js";
 import { $, esc, zahl, fmt, datum, heute, formular } from "./ui.js";
 import { rechnungAusDokument } from "./geld.js";
+import { roh } from "./sync.js";
 
 export const ARTEN = { angebot: "Angebot", rechnung: "Rechnung", aufstellung: "Aufstellung" };
 // Die Aufstellung ist die Anlage zur Rechnung: gleiche Nummer, gleiches Datum
@@ -141,6 +142,7 @@ export function ansicht(kopf, inhalt, id, art = "angebot") {
         <small class="leise">Änderungen hier gelten nur für diese Baustelle. Die Vorlage für alle änderst du unter ⚙ Einstellungen → Firmendaten.</small>
       </div>` : ""}
       <div class="knopfreihe"><button class="btn primaer" id="drucken">🖨 Drucken / als PDF speichern</button>
+        ${art !== "aufstellung" ? `<button class="btn" id="in-drive">☁ PDF in Drive speichern</button>` : ""}
         ${art === "rechnung" ? `<button class="btn" id="in-geld">💶 In Geld übernehmen</button>` : ""}
         <button class="btn" id="kunde">✎ Kundendaten &amp; Baustelle</button></div>
     </div>
@@ -260,6 +262,32 @@ export function ansicht(kopf, inhalt, id, art = "angebot") {
   $("#in-geld")?.addEventListener("click", async () => {
     await nummerFesthalten();
     await rechnungAusDokument(store.get(id), { nummer, datum: dokDatum, betrag: r2(netto + steuer), mwst: satz, text: text || b.name });
+  });
+  // Fertiges Dokument an den Server schicken; der macht ein PDF daraus und legt es in den Drive-Ordner der Baustelle
+  $("#in-drive")?.addEventListener("click", async (e) => {
+    const k = e.currentTarget;
+    const alt = k.textContent;
+    k.disabled = true;
+    k.textContent = "Wird gespeichert …";
+    try {
+      await nummerFesthalten();
+      const css = await (await fetch("style.css")).text();
+      const name = `${ARTEN[art]} ${nummer}`;
+      const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(name)}</title><style>${css}</style></head>`
+        + `<body><main>${$("article.dok").outerHTML}</main></body></html>`;
+      const res = await roh("/api/dokument", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baustelleId: id, name, html }) }, 90000);
+      const erg = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(erg.fehler || `Fehler ${res.status}`);
+      k.textContent = erg.drive ? "✓ In Drive gespeichert" : "✓ Auf dem Server gespeichert";
+      if (!erg.pdf) alert(`Gespeichert als ${erg.datei} (kein Edge/Chrome auf dem Server-PC gefunden, deshalb kein PDF).`);
+      else if (!erg.drive) alert(`Gespeichert als ${erg.datei} im Ordner „daten/dokumente“ am Server. Der Drive-Spiegel ist am Server noch nicht eingeschaltet (DRIVE_ORDNER).`);
+    } catch (err) {
+      k.textContent = alt;
+      alert("Speichern hat nicht geklappt: " + (err.message || err) + "\nIst der Server erreichbar (⚙ Einstellungen → Server)?");
+    } finally {
+      k.disabled = false;
+      setTimeout(() => { if (k.isConnected) k.textContent = alt; }, 4000);
+    }
   });
   $("#drucken").onclick = async () => {
     await nummerFesthalten();
