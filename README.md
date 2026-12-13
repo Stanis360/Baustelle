@@ -197,6 +197,9 @@ Arbeit/
     Kassenbuch 2026.csv   (öffnet sich in Excel)
     Rechnungen 2026.csv
   Sicherungen/      tägliche Sicherungen der Daten
+  Kunden/
+    Zimmerhofer Roland/
+      Angebote/, Rechnungen/   Kopie der Dokumente zusätzlich pro Kunde
 ```
 
 **Einrichten (einmalig, Windows):**
@@ -213,7 +216,8 @@ Arbeit/
   gelöschte Fotos verschwinden auch aus dem Spiegel (am Server liegen sie weiter unter `daten/fotos/geloescht/`).
 - Der Spiegel ist **nur eine Kopie**. Änderungen dort kommen nicht in die App zurück. Die echten Daten bleiben in `daten/`.
 - Er ändert oder löscht nur Dateien, die er selbst angelegt hat (Liste in `.baustellen-spiegel.json`).
-  Eigene Dateien im Ordner `Arbeit` bleiben unberührt.
+  Eigene Dateien im Ordner `Arbeit` bleiben unberührt, auch wenn eine gleich heißt.
+- Gibt es unter `Kunden` schon einen Ordner für den Kunden (auch mit Vor- und Nachname vertauscht), wird dieser verwendet.
 - **PDF in Drive speichern:** Bei Angebot und Rechnung gibt es den Knopf „☁ PDF in Drive speichern“. Der Server erstellt das PDF
   mit Microsoft Edge (ist auf jedem Windows-PC dabei) und legt es unter `Dokumente` der Baustelle ab.
   Ohne Drive-Spiegel landet es in `daten/dokumente/`.
