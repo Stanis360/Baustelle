@@ -9,6 +9,7 @@
 //   Sicherungen/         tägliche Sicherungen von daten.json
 //   Kunden/<Kunde>/Angebote|Rechnungen/   zusätzliche Kopie der Dokumente pro Kunde
 //                        (passt sich an einen schon vorhandenen Kunden-Ordner an, z.B. "Zimmerhofer Roland" = "Roland Zimmerhofer")
+//   Kunden/_Abgeschlossen/<Kunde>/   erledigte Kunden; bei einem neuen Dokument kommt der Ordner wieder nach vorne
 //
 // Der Spiegel wird nur gelesen, nie zurückgelesen. Er merkt sich in ".baustellen-spiegel.json",
 // welche Dateien er selbst angelegt hat, und löscht oder ändert nur diese. Alles andere im Ordner bleibt unberührt.
@@ -55,15 +56,25 @@ function eindeutig(belegt, name, endung = "") {
 // Ergebnis: Map relativer Pfad -> { text } oder { quelle } (Datei kopieren)
 // Vorhandenen Kunden-Ordner finden: gleiche Wörter, egal in welcher Reihenfolge und Schreibweise
 const woerter = (s) => String(s || "").toLowerCase().split(/[^0-9a-zäöüß]+/).filter(Boolean).sort().join(" ");
-function kundenOrdner(ziel, kunde) {
+// Erledigte Kunden liegen in Kunden/_Abgeschlossen. Kommt für so einen Kunden ein neues Dokument
+// (jünger als ein halbes Jahr), wird sein Ordner automatisch wieder nach vorne geholt.
+const ARCHIV = "_Abgeschlossen";
+const HALBES_JAHR = 183 * 24 * 3600 * 1000;
+function kundenOrdner(ziel, kunde, neu) {
   const name = dateiname(kunde);
   if (!ziel) return name;
-  try {
-    const w = woerter(kunde);
-    const treffer = fs.readdirSync(path.join(ziel, "Kunden"), { withFileTypes: true }).find((d) => d.isDirectory() && woerter(d.name) === w);
-    if (treffer) return treffer.name;
-  } catch {}
-  return name;
+  const w = woerter(kunde);
+  const suchen = (...teile) => {
+    try { return fs.readdirSync(path.join(ziel, ...teile), { withFileTypes: true }).find((d) => d.isDirectory() && d.name !== ARCHIV && woerter(d.name) === w); } catch { return null; }
+  };
+  const vorne = suchen("Kunden");
+  if (vorne) return vorne.name;
+  const hinten = suchen("Kunden", ARCHIV);
+  if (!hinten) return name;
+  if (neu && !fs.existsSync(path.join(ziel, "Kunden", hinten.name))) {
+    try { fs.renameSync(path.join(ziel, "Kunden", ARCHIV, hinten.name), path.join(ziel, "Kunden", hinten.name)); return hinten.name; } catch {}
+  }
+  return `${ARCHIV}/${hinten.name}`;
 }
 
 function soll({ records, fotoDatei, dokOrdner, sicherungOrdner, ziel }) {
@@ -99,7 +110,10 @@ function soll({ records, fotoDatei, dokOrdner, sicherungOrdner, ziel }) {
         datei.set(`${ordner}/Dokumente/${n}`, { quelle: path.join(dOrdner, n) });
         // zusätzlich beim Kunden ablegen
         const art = /^angebot/i.test(n) ? "Angebote" : /^rechnung/i.test(n) ? "Rechnungen" : "Aufstellungen";
-        if (b.kunde) datei.set(`Kunden/${kundenOrdner(ziel, b.kunde)}/${art}/${n}`, { quelle: path.join(dOrdner, n) });
+        if (b.kunde) {
+          const neu = Date.now() - fs.statSync(path.join(dOrdner, n)).mtimeMs < HALBES_JAHR;
+          datei.set(`Kunden/${kundenOrdner(ziel, b.kunde, neu)}/${art}/${n}`, { quelle: path.join(dOrdner, n) });
+        }
       }
     }
 
@@ -197,14 +211,22 @@ function abgleichen(ziel, gewuenscht) {
     return p;
   };
 
+  // Ein Kunden-Ordner, der ins Archiv (oder zurück) verschoben wurde, enthält weiter unsere Dateien
+  const umgezogen = (rel) => {
+    const m = rel.match(/^Kunden\/(?:_Abgeschlossen\/)?(.+)$/);
+    if (!m) return null;
+    return ["Kunden/" + m[1], "Kunden/_Abgeschlossen/" + m[1]].find((k) => k !== rel && k in alt) || null;
+  };
+
   for (const [rel, q] of gewuenscht) {
     const p = absolut(rel);
+    const frueher = rel in alt ? rel : umgezogen(rel);
     // Eine fremde Datei mit gleichem Namen (nicht von uns angelegt) wird nie überschrieben
-    if (!(rel in alt) && fs.existsSync(p)) { if (!fremdGemeldet.has(rel)) { fremdGemeldet.add(rel); console.log(`[Drive] übersprungen, Datei gibt es schon: ${rel}`); } continue; }
+    if (!frueher && fs.existsSync(p)) { if (!fremdGemeldet.has(rel)) { fremdGemeldet.add(rel); console.log(`[Drive] übersprungen, Datei gibt es schon: ${rel}`); } continue; }
     let kennung;
     if (q.text != null) kennung = "t:" + require("crypto").createHash("sha1").update(q.text.replace(/Stand: .*/, "")).digest("hex");
     else { const st = fs.statSync(q.quelle); kennung = `f:${st.size}:${Math.round(st.mtimeMs)}`; }
-    const vorher = alt[rel];
+    const vorher = alt[frueher];
     if (vorher !== kennung || !fs.existsSync(p)) {
       fs.mkdirSync(path.dirname(p), { recursive: true });
       if (q.text != null) fs.writeFileSync(p, q.text);
