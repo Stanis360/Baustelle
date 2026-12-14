@@ -207,6 +207,7 @@ Arbeit/
   Kunden/
     Zimmerhofer Roland/
       Angebote/, Rechnungen/   Kopie der Dokumente zusätzlich pro Kunde
+    _Abgeschlossen/   erledigte Kunden (bezahlt, länger als ein halbes Jahr her)
 ```
 
 **Einrichten (einmalig, Windows):**
@@ -225,6 +226,9 @@ Arbeit/
 - Er ändert oder löscht nur Dateien, die er selbst angelegt hat (Liste in `.baustellen-spiegel.json`).
   Eigene Dateien im Ordner `Arbeit` bleiben unberührt, auch wenn eine gleich heißt.
 - Gibt es unter `Kunden` schon einen Ordner für den Kunden (auch mit Vor- und Nachname vertauscht), wird dieser verwendet.
+- Erledigte Kunden kann man nach `Kunden/_Abgeschlossen` verschieben, damit die Liste kurz bleibt. Der Spiegel findet
+  sie dort und legt keinen neuen Ordner an. Kommt für so einen Kunden ein neues Angebot oder eine neue Rechnung dazu,
+  holt er den Ordner automatisch wieder nach vorne zu `Kunden`.
 - **PDF in Drive speichern:** Bei Angebot und Rechnung gibt es den Knopf „☁ PDF in Drive speichern“. Der Server erstellt das PDF
   mit Microsoft Edge (ist auf jedem Windows-PC dabei) und legt es unter `Dokumente` der Baustelle ab.
   Ohne Drive-Spiegel landet es in `daten/dokumente/`.
