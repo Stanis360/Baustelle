@@ -5,8 +5,9 @@ import * as preise from "./preise.js";
 import { $, esc, zahl, fmt, datum, heute, formular } from "./ui.js";
 import { rechnungAusDokument } from "./geld.js";
 import { roh } from "./sync.js";
+import * as werkvertrag from "./werkvertrag.js";
 
-export const ARTEN = { angebot: "Angebot", rechnung: "Rechnung", aufstellung: "Aufstellung" };
+export const ARTEN = { angebot: "Angebot", rechnung: "Rechnung", aufstellung: "Aufstellung", werkvertrag: "Werkvertrag" };
 // Die Aufstellung ist die Anlage zur Rechnung: gleiche Nummer, gleiches Datum
 const schluesselVon = (art) => (art === "aufstellung" ? "rechnung" : art);
 const STANDARD_SATZ = "Ausgeführte Arbeiten laut beiliegender Aufstellung – Baustelle {adresse}";
@@ -67,6 +68,7 @@ export function ansicht(kopf, inhalt, id, art = "angebot") {
   const b = store.get(id);
   if (!b) { location.hash = "#/"; return; }
   if (!ARTEN[art]) art = "angebot";
+  if (art === "werkvertrag") return werkvertrag.ansicht(kopf, inhalt, id);
   kopf(ARTEN[art], `#/b/${id}`);
   const f = firma();
   const satz = preise.mwst(b);
@@ -308,6 +310,7 @@ export async function kundeBearbeiten(b) {
       { n: "kundennr", l: "Kundennummer", halb: true },
       { n: "kundeUstId", l: "USt.-ID Kunde", halb: true },
       { n: "kundeSteuernr", l: "Steuernummer Kunde", halb: true },
+      { n: "kundeWohnadresse", l: "Wohnadresse Kunde (für den Werkvertrag)", platzhalter: "z.B. Luttach, Ahrner Straße 21, 39030 Ahrntal" },
       { n: "baugenehmigung", l: "Baugenehmigung (Nr. / Datum)", halb: true, platzhalter: "z.B. Nr. 45/2026 vom 12.03.2026" },
       { n: "bauparzelle", l: "Bauparzelle / K.G.", halb: true, platzhalter: "z.B. Bp. 123, K.G. Gais" },
     ],
@@ -325,7 +328,7 @@ export function firmaFormular() {
       <label class="feld"><span>Firmenname</span><input name="name" value="${esc(f.name || "")}" placeholder="z.B. Muster KG des Max Muster & Co."></label>
       <label class="feld"><span>Adresse (je eine Zeile)</span><textarea name="adresse" rows="2">${esc(f.adresse || "")}</textarea></label>
       <div class="felder">
-        <label class="feld halb"><span>Steuernummer</span><input name="steuernr" value="${esc(f.steuernr || "")}"></label>
+        <label class="feld halb"><span>Steuernummer der Firma (bei KG/GmbH meist gleich wie die MwSt.-Nr., nicht die persönliche)</span><input name="steuernr" value="${esc(f.steuernr || "")}"></label>
         <label class="feld halb"><span>USt.-ID</span><input name="ustid" value="${esc(f.ustid || "")}"></label>
         <label class="feld halb"><span>Telefon / E-Mail (optional)</span><input name="kontakt" value="${esc(f.kontakt || "")}"></label>
         <label class="feld halb"><span>Zahlungsart</span><input name="zahlungsart" value="${esc(f.zahlungsart || "Überweisung Sofort")}"></label>
@@ -337,6 +340,7 @@ export function firmaFormular() {
         <label class="feld halb"><span>Nächste Angebots-Nr.</span><input name="nr_angebot" inputmode="numeric" value="${esc(String(nr("angebot")))}"></label>
         <label class="feld halb"><span>Nächste Rechnungs-Nr.</span><input name="nr_rechnung" inputmode="numeric" value="${esc(String(nr("rechnung")))}"></label>
         <label class="feld"><span>Satz für die Rechnung (SuperBill) – Platzhalter: {baugenehmigung} {bauparzelle} {adresse} {kunde} {baustelle} {nummer} {datum} {einleitung}</span><textarea name="satzVorlage" rows="3" placeholder="${esc(STANDARD_SATZ)}">${esc(f.satzVorlage || "")}</textarea></label>
+        <label class="feld"><span>Satz zum Kollektivvertrag im Werkvertrag (optional, leer = „wendet keinen Kollektivvertrag an, da keine Mitarbeiter“)</span><textarea name="kollektivText" rows="2">${esc(f.kollektivText || "")}</textarea></label>
         <label class="feld"><span>Fußtext (optional, z.B. Gültigkeit, Zahlungsziel)</span><input name="fusstext" value="${esc(f.fusstext || "")}"></label>
       </div>
       <div class="knopfreihe"><button class="btn primaer" type="submit">Firmendaten speichern</button></div>

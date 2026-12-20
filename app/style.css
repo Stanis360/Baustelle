@@ -416,3 +416,21 @@ a.karte.zeile { align-items: center; }
   box-shadow: 0 6px 20px rgba(0,0,0,.25);
 }
 @media (max-width: 480px) { .knopfreihe.oben .btn { flex: 1 1 40%; white-space: nowrap; } }
+
+/* ---------- Werkvertrag ---------- */
+.wv { font-size: 13px; line-height: 1.5; }
+.wv p { margin: 0 0 12px; text-align: justify; }
+.wv-titel { text-align: center; font-size: 20px; letter-spacing: 2px; text-decoration: underline; margin: 0 0 24px; }
+.wv-mitte { text-align: center !important; }
+.wv-unterschrift { margin-top: 26px !important; display: flex; align-items: flex-end; gap: 8px; }
+.wv-unterschrift span { flex: 1; border-bottom: 1px solid #000; min-height: 1.2em; }
+.wv-unterschrift span.kurz { flex: 0 0 120px; }
+.wv-seite2 { margin-top: 36px; font-size: 11px; }
+.wv-seite2 h2 { font-size: 13px; margin: 0 0 8px; color: #000; text-transform: none; letter-spacing: 0; }
+.wv-mwst { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.wv-mwst th, .wv-mwst td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; text-align: left; }
+.wv-mwst td.wv-kreuz { font-size: 15px; text-align: center; width: 22px; }
+@media print {
+  .wv-seite2 { break-before: page; margin-top: 0; }
+  .wv-mwst tr { break-inside: avoid; }
+}
