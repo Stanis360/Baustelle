@@ -5,20 +5,20 @@ import { $, esc } from "./ui.js";
 import { roh } from "./sync.js";
 import { ARTEN, firma, kundeBearbeiten } from "./dokument.js";
 
-// Erklärung des Auftraggebers zum MwSt.-Satz (zweite Seite der Vorlage)
+// Erklärung des Auftraggebers zum MwSt.-Satz (Seite 3): Art, Kurzbeschreibung, Satz, Rechtsgrundlage
 const MWST_ZEILEN = [
-  ["Neubau bzw. Erweiterung als Erstwohnung des Bauherrn", "Betreffend den Neubau eines Wohngebäudes, für das die Voraussetzungen gemäß Note II-bis des Art. 1 der Gebührentabelle, 1. Teil, des D.P.R. 131 vom 26.04.1986 bestehen.", "4%", "A.II.39 A.II.21"],
-  ["Neubau eines landwirtschaftlichen Wohngebäudes", "Betreffend den Neubau eines landwirtschaftlichen Wohngebäudes, für das die Voraussetzungen gemäß Art. 9, Absatz 3, Buchstaben c) und e) des Gesetzes Nr. 133/1994 bestehen.", "4%", "A.II.39 A.II.21bis"],
-  ["Neubau - Auftraggeber Baufirma/Baugenossenschaft", "Betreffend den Neubau von Wohnungen und Gebäuden gemäß Art. 13 des Gesetzes Nr. 408 vom 02.07.1949 und nachfolgenden Änderungen (Tupini-Gebäude) die für den nachträglichen Verkauf bestimmt sind. Diesbezüglich erklärt der unterfertigte Bauherr unter der eigenen Verantwortung, dass er das gegenständliche Gebäude im Rahmen seiner Bau- und Immobilientätigkeit erstellt und die einzelnen Baueinheiten zum Verkauf bestimmt sind.", "4%", "A.II.39"],
-  ["Neubau als Zweitwohnung des Bauherrn", "Betreffend den Neubau von Wohnungen und Gebäuden gemäß Art. 13 des Gesetzes Nr. 408/1949 (Tupini-Gebäude) die nicht die Merkmale einer Luxuswohnung laut Ministerialdekret vom 02.08.1969 aufweisen und die für den Bauherrn nicht die Erstwohnung darstellen.", "10%", "A.III.127quaterdecies"],
-  ["Neubau - Auftraggeber Unternehmen ohne Bautätigkeit", "Betreffend den Neubau von Wohnungen und Gebäuden gemäß Art. 13 des Gesetzes Nr. 408/1949 (Tupini-Gebäude) die nicht die Merkmale einer Luxuswohnung laut Ministerialdekret vom 02.08.1969 aufweisen.", "10%", "A.III.127quaterdecies"],
-  ["Wiedergewinnungsarbeiten", "Betreffend Sanierung und Restaurierung - Bauliche Umgestaltung - Städtebauliche Umgestaltung gemäß Art. 13, Buchstabe c, d und e des L.G. 52/1978 bzw. Art. 31 des Gesetzes Nr. 457/1978 (ausgenommen ordentliche und außerordentliche Instandhaltung) an einem wiedergewinnungsbedürftigen Gebäude.", "10%", "A.III.127terdecies"],
-  ["Bau von primären oder sekundären Infrastrukturen", "Bau von primären oder sekundären Infrastrukturen und Urbanisierungsmaßnahmen oder diesen gleichgestellten Gebäuden.", "10%", "A.III.127septies"],
-  ["Kauf von Fertiggütern", "Kauf von Fertiggütern für den Neubau der Erstwohnung, der landwirtschaftlichen Erstwohnung bzw. von Tupini-Gebäuden.", "4%", "A.II.24"],
-  ["Architektonische Barrieren", "Arbeiten zur Überwindung oder Beseitigung von architektonischen Barrieren.", "4%", "A.II.41ter"],
-  ["Fernwärme", "Anschluss an das Verteilernetz der Fernwärme.", "10%", "A.III.127quater"],
-  ["Ordentliche und außerordentliche Instandhaltung bei Wohngebäuden", "", "10%", "Art. 7 Abs. 1 Buch. b) Ges. 488/1999"],
-  ["Reverse Charge", "Dienstleistungen im Bereich der Reinigung, des Abbruches, der Installation von Anlagen und der Fertigstellung in Bezug auf Gebäude. Unter das Reverse-Charge-System fällt unter anderem die Installation von hydraulisch-sanitären Anlagen sowie die Reparatur und Instandhaltung von Elektro-, Wasser-, Gas-, Heizungs- und Klimainstallationen. Diese Bestimmungen betreffen nur Dienstleistungen an Gebäuden und sind auch bei Wiedergewinnungsarbeiten anzuwenden. Wird Ware montiert und ist die Montage nur eine Nebenleistung, gilt dies als Warenverkauf und ist mit dem jeweiligen MwSt.-Satz abzurechnen. Wird hingegen eine Leistung vereinbart (z.B. Sanierung der gesamten hydraulisch-sanitären Anlage), ist diese mit dem Reverse-Charge-System abzurechnen.", "Reverse charge", "Art. 17 Abs. 6 Buch. a ter) DPR 633/72"],
+  ["Ordentliche und außerordentliche Instandhaltung bei Wohngebäuden", "", "10 %", "Art. 7 Abs. 1 b) Ges. 488/1999"],
+  ["Wiedergewinnungsarbeiten", "Sanierung, Restaurierung, bauliche Umgestaltung (ohne Instandhaltung)", "10 %", "Tab. A III 127-terdecies"],
+  ["Neubau bzw. Erweiterung als Erstwohnung", "Voraussetzungen „prima casa“ (Note II-bis, DPR 131/1986)", "4 %", "Tab. A II 39, 21"],
+  ["Neubau eines landwirtschaftlichen Wohngebäudes", "Art. 9 Abs. 3 c) und e) Ges. 133/1994", "4 %", "Tab. A II 39, 21-bis"],
+  ["Neubau – Auftraggeber Baufirma/Baugenossenschaft", "Tupini-Gebäude, zum Verkauf bestimmt", "4 %", "Tab. A II 39"],
+  ["Neubau als Zweitwohnung des Bauherrn", "Tupini-Gebäude, keine Luxuswohnung", "10 %", "Tab. A III 127-quaterdecies"],
+  ["Neubau – Auftraggeber Unternehmen ohne Bautätigkeit", "Tupini-Gebäude, keine Luxuswohnung", "10 %", "Tab. A III 127-quaterdecies"],
+  ["Primäre oder sekundäre Infrastrukturen", "Urbanisierung und gleichgestellte Gebäude", "10 %", "Tab. A III 127-septies"],
+  ["Kauf von Fertiggütern", "für Erstwohnung, landw. Erstwohnung, Tupini-Gebäude", "4 %", "Tab. A II 24"],
+  ["Beseitigung architektonischer Barrieren", "", "4 %", "Tab. A II 41-ter"],
+  ["Anschluss an das Fernwärmenetz", "", "10 %", "Tab. A III 127-quater"],
+  ["Leistungen an Gebäuden mit Umkehr der Steuerschuld", "Fertigstellung, Installation u.a., nur wenn die Arbeitsleistung überwiegt", "Reverse charge", "Art. 17 Abs. 6 a-ter) DPR 633/72"],
 ];
 
 // Italienische Steuernummer einer Person (16 Zeichen), z.B. LCHTMS93R15B220D
@@ -29,11 +29,13 @@ const istGesellschaft = (name) => /\b(KG|OHG|GmbH|AG|S\.?r\.?l|S\.?n\.?c|S\.?a\.
 export const standardKollektiv = (f) =>
   `Der Auftragnehmer, das Unternehmen ${f.name || "…"}, wendet keinen Kollektivvertrag an, da das Unternehmen keine Mitarbeiter beschäftigt.`;
 
-function verrechnungStandard(b) {
-  if (!b.angebotNr) return "auf Abmaß";
-  const d = b.angebotDatum ? new Date(b.angebotDatum + "T12:00").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
-  return `auf Abmaß zu den Preisen des Angebotes${d ? ` vom ${d}` : ""} Nr. ${b.angebotNr}`;
-}
+const dDatum = (iso) => (iso ? new Date(iso + "T12:00").toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "");
+// Ausgefüllter Wert auf einer Linie, sonst leere Linie zum Ausfüllen von Hand
+const linie = (wert, breite) => breite
+  ? `<span class="wv-inl" style="min-width:${breite}px">${wert ? esc(wert) : "&nbsp;"}</span>`
+  : `<div class="wv-ln">${wert ? esc(wert) : ""}</div>`;
+const feld = (label, wert) => `<div><div class="wv-lbl">${esc(label)}</div>${linie(wert)}</div>`;
+const kaestchen = (an) => `<span class="wv-box">${an ? "✕" : ""}</span>`;
 
 export function ansicht(kopf, inhalt, id) {
   const b = store.get(id);
@@ -41,39 +43,52 @@ export function ansicht(kopf, inhalt, id) {
   kopf("Werkvertrag", `#/b/${id}`);
   const f = firma();
   const werk = b.wvWerk ?? b.angebotText ?? "Liefern und verlegen der Wand- und Bodenfliesen";
-  const verrechnung = b.wvVerrechnung ?? verrechnungStandard(b);
+  const art = b.wvArt || "abmass";
+  const pauschal = b.wvPauschal || "";
   const sonstiges = b.wvSonstiges || "";
   const mwstZeile = b.wvMwstZeile ?? "";
+  const vertragNr = b.wvNr || "";
+  const vertragDatum = b.wvDatum || "";
   const kundeAdresse = b.kundeWohnadresse || "";
-  const sitz = (f.adresse || "").split("\n").map((z) => z.trim()).filter(Boolean).join(", ");
+  const adrZeilen = (f.adresse || "").split("\n").map((z) => z.trim()).filter(Boolean);
+  const sitz = adrZeilen.join(", ");
   const kollektiv = f.kollektivText || standardKollektiv(f);
+  const baustelle = [b.adresse, b.bauparzelle].filter(Boolean).join(", ");
 
   // Steuernummer und MwSt.-Nr. der Firma: sind sie gleich, nur einmal nennen
   const stnr = (f.steuernr || "").trim(), mwstnr = (f.ustid || "").trim();
-  const firmaNummern = stnr && mwstnr && stnr.replace(/\s/g, "") === mwstnr.replace(/\s/g, "")
-    ? `Steuer- und MwSt.-Nr. ${esc(stnr)}`
-    : [stnr && `Steuernummer ${esc(stnr)}`, mwstnr && `MwSt.-Nr. ${esc(mwstnr)}`].filter(Boolean).join(" ");
+  const gleich = stnr && mwstnr && stnr.replace(/\s/g, "") === mwstnr.replace(/\s/g, "");
+  const nrLabel = gleich ? "Steuer- und MwSt.-Nr." : "Steuernummer / MwSt.-Nr.";
+  const nrWert = gleich ? stnr : [stnr, mwstnr].filter(Boolean).join(" / ");
 
   const warnungen = [];
   if (!f.name || !stnr) warnungen.push(`Bei den Firmendaten fehlen Name oder Steuernummer. <a class="link" href="#/einstellungen">Unter ⚙ Einstellungen eintragen</a>`);
   if (istPersonenSteuernr(stnr) && istGesellschaft(f.name))
     warnungen.push(`Als Steuernummer der Firma steht eine <b>persönliche</b> Steuernummer (${esc(stnr)}). Die ${esc(f.name)} hat eine eigene Steuernummer – bei einer KG meist gleich wie die MwSt.-Nr.${mwstnr ? ` (${esc(mwstnr)})` : ""}. <a class="link" href="#/einstellungen">In den Firmendaten korrigieren</a>`);
-  if (!b.kunde) warnungen.push(`Der Name des Auftraggebers fehlt.`);
-  if (!b.kundeSteuernr) warnungen.push(`Die Steuernummer des Auftraggebers fehlt.`);
-  if (!kundeAdresse) warnungen.push(`Die Wohnadresse des Auftraggebers fehlt (nicht die Adresse der Baustelle).`);
-  const kundeFehlt = !b.kunde || !b.kundeSteuernr || !kundeAdresse;
+  const fehlt = [[b.kunde, "Name"], [kundeAdresse, "Wohnadresse"], [b.kundeSteuernr, "Steuernummer"]].filter(([v]) => !v).map(([, l]) => l);
+  if (fehlt.length) warnungen.push(`Beim Auftraggeber fehlt noch: ${fehlt.join(", ")} (bleibt sonst als Linie zum Ausfüllen). <a class="link" href="#" data-kunde>Jetzt eintragen</a>`);
+
+  const kopfzeile = (titel) => `<header class="wv-lauf"><b>${esc(titel)}</b><span>${esc(f.name || "")}</span></header>`;
+  const fuss = (links, seite) => `<footer class="wv-fuss"><span>${links}</span><span>Seite ${seite} von 3</span></footer>`;
 
   inhalt.innerHTML = `
     <div class="nicht-drucken dok-steuerung">
       <div class="filter">${Object.entries(ARTEN).map(([k, l]) => `<a class="chip ${k === "werkvertrag" ? "aktiv" : ""}" href="#/dok/${id}/${k}">${l}</a>`).join("")}</div>
-      ${warnungen.map((w) => `<p class="warnbox">${w}${kundeFehlt && !w.includes("Firma") && !w.includes("Firmendaten") ? ` <a class="link" href="#" data-kunde>Jetzt eintragen</a>` : ""}</p>`).join("")}
+      ${warnungen.map((w) => `<p class="warnbox">${w}</p>`).join("")}
       <form class="karte form" id="wv-form">
         <div class="felder">
-          <label class="feld"><span>Werk (was übergeben wird)</span><input name="werk" value="${esc(werk)}"></label>
-          <label class="feld"><span>Verrechnung</span><input name="verrechnung" value="${esc(verrechnung)}"></label>
+          <label class="feld halb"><span>Vertrags-Nr. (optional)</span><input name="nr" value="${esc(vertragNr)}"></label>
+          <label class="feld halb"><span>Datum (leer = von Hand)</span><input name="datum" type="date" value="${esc(vertragDatum)}"></label>
+          <label class="feld"><span>Arbeiten (Gegenstand)</span><input name="werk" value="${esc(werk)}"></label>
+          <label class="feld halb"><span>Verrechnung</span><select name="art">
+            <option value="abmass" ${art === "abmass" ? "selected" : ""}>Auf Abmaß (Angebotspreise)</option>
+            <option value="pauschal" ${art === "pauschal" ? "selected" : ""}>Pauschalpreis</option>
+            <option value="offen" ${art === "offen" ? "selected" : ""}>Nichts ankreuzen</option>
+          </select></label>
+          <label class="feld halb" ${art === "pauschal" ? "" : "hidden"}><span>Pauschalpreis € (netto)</span><input name="pauschal" inputmode="decimal" value="${esc(pauschal)}"></label>
           <label class="feld"><span>Sonstige Vereinbarungen (optional)</span><textarea name="sonstiges" rows="2">${esc(sonstiges)}</textarea></label>
-          <label class="feld"><span>MwSt.-Erklärung: Zeile ankreuzen (optional, sonst kreuzt der Kunde an)</span><select name="mwstZeile">
-            <option value="">– nichts ankreuzen –</option>
+          <label class="feld"><span>MwSt.-Erklärung (Seite 3): Zeile ankreuzen</span><select name="mwstZeile">
+            <option value="">– nichts ankreuzen (Kunde kreuzt an) –</option>
             ${MWST_ZEILEN.map(([t, , s], i) => `<option value="${i}" ${String(i) === String(mwstZeile) ? "selected" : ""}>${esc(t)} (${esc(s)})</option>`).join("")}
           </select></label>
         </div>
@@ -84,42 +99,74 @@ export function ansicht(kopf, inhalt, id) {
     </div>
 
     <article class="dok wv">
-      <h1 class="wv-titel">W E R K V E R T R A G</h1>
-      <p>Abgeschlossen zwischen:</p>
-      <p><b>${esc(b.kunde || "…")}</b>, wohnhaft in ${esc(kundeAdresse || "…")}, Steuernummer ${esc(b.kundeSteuernr || "…")} als Auftraggeber</p>
-      <p class="wv-mitte">und</p>
-      <p>der Firma <b>${esc(f.name || "…")}</b>, mit Sitz in ${esc(sitz || "…")}, ${firmaNummern || "Steuernummer …"}, als ausführendes Unternehmen.</p>
-      <p>Der unterfertigte Auftraggeber übergibt dem Unternehmen, welches übernimmt, die Ausführung der nachstehend angeführten Arbeiten oder die Herstellung des folgenden Werkes:</p>
-      <p><b>${esc(werk)}</b>${b.adresse ? `<br>Baustelle: ${esc(b.adresse)}` : ""}</p>
-      <p>Die Verrechnung der gegenständlichen Arbeiten erfolgt:<br>${esc(verrechnung)}</p>
-      <p>Die Durchführung der übergebenen Arbeiten erfolgt ab Auftragserteilung bzw. Übernahme durch das beauftragte Unternehmen.</p>
-      <p>Soweit in diesem Vertrag oder Zusatzverträgen nicht ausdrücklich festgehalten, gelten die ortsüblichen und gesetzlichen Bestimmungen.</p>
-      <p>${esc(kollektiv)}</p>
-      <p>Sonstige Vereinbarungen:${sonstiges ? `<br>${esc(sonstiges).replace(/\n/g, "<br>")}` : ""}</p>
-      <p class="wv-unterschrift">Unterschrift Auftraggeber: <span></span></p>
-      <p class="wv-unterschrift">Unterschrift Auftragnehmer: <span></span></p>
+      <section class="wv-seite">
+        <div class="wv-band"></div>
+        <header class="wv-kopf">
+          <div><b>${esc(f.name || "Deine Firma")}</b>${adrZeilen.map((z) => `<div>${esc(z)}</div>`).join("")}${nrWert ? `<div>${esc(nrLabel)} ${esc(nrWert)}</div>` : ""}</div>
+          <div class="wv-kontakt">${f.kontakt ? esc(f.kontakt).replace(/\s*[·|,;]\s*/g, "<br>") : ""}</div>
+        </header>
+        <div class="wv-titelzeile"><h1>Werkvertrag</h1><div>Nr. ${linie(vertragNr, 70)} vom ${linie(dDatum(vertragDatum), 90)}</div></div>
+        <p class="wv-unter">Werkvertrag (contratto d’appalto) im Sinne der Art. 1655 ff. des italienischen Zivilgesetzbuches</p>
+        <div class="wv-parteien">
+          <div class="wv-partei"><div class="wv-ptitel">Auftraggeber</div>
+            ${feld("Name", b.kunde)}${feld("Wohnadresse", kundeAdresse)}${feld("Steuernummer", b.kundeSteuernr)}${feld("Telefon / E-Mail", b.telefon)}</div>
+          <div class="wv-partei"><div class="wv-ptitel">Auftragnehmer</div>
+            ${feld("Firma", f.name)}${feld("Sitz", sitz)}${feld(nrLabel, nrWert)}${feld("Vertreten durch", f.vertreter)}</div>
+        </div>
+        <div class="wv-abschnitt"><h2><span>1</span>Gegenstand des Auftrags</h2>
+          <p>Der Auftraggeber überträgt dem Auftragnehmer, der annimmt, die fachgerechte Ausführung folgender Arbeiten:</p>
+          <div class="wv-ln wv-fett">${esc(werk)}</div>
+          <div class="wv-zwei">${feld("Baustelle (Adresse, Bp., K.G.)", baustelle)}${feld("Baugenehmigung (Nr. / Datum)", b.baugenehmigung)}</div>
+          <p>Bestandteil dieses Vertrags ist das Angebot Nr. ${linie(b.angebotNr, 60)} vom ${linie(dDatum(b.angebotDatum), 100)}. Nicht darin enthaltene Arbeiten sind nicht Teil des Auftrags.</p>
+        </div>
+        <div class="wv-abschnitt"><h2><span>2</span>Verrechnung und Preise</h2>
+          <div class="wv-wahl">${kaestchen(art === "abmass")}<p><b>Auf Abmaß</b> zu den Einheitspreisen des oben genannten Angebots. Abgerechnet werden die tatsächlich verlegten Mengen.</p></div>
+          <div class="wv-wahl">${kaestchen(art === "pauschal")}<p><b>Pauschalpreis</b> von € ${linie(art === "pauschal" ? pauschal : "", 110)} zuzüglich MwSt.</p></div>
+          <p class="wv-klein">Alle Preise verstehen sich ohne MwSt. Der anzuwendende MwSt.-Satz ergibt sich aus der Erklärung des Auftraggebers auf Seite 3.</p>
+        </div>
+        ${fuss(`Werkvertrag · ${esc(f.name || "")}`, 1)}
+      </section>
 
-      <section class="wv-seite2">
-        <h2>Erklärung des Auftraggebers über den anzuwendenden MwSt.-Prozentsatz „Neubau bzw. Erweiterung bzw. Wiedergewinnung“</h2>
-        <p>Der unterfertigte Auftraggeber erklärt unter eigener Verantwortung und in Kenntnis der Bestimmungen zur Abgabe von unwahren Erklärungen laut Art. 76 des D.P.R. Nr. 445 vom 28.12.2000 und des Art. 495 StGB, dass die Voraussetzungen zur Anwendung des begünstigten MwSt.-Satzes gegeben sind, da es sich beim gegenständlichen Werkvertrag um folgende Arbeiten handelt:</p>
-        <table class="wv-mwst">
-          <thead><tr><th></th><th></th><th>MwSt</th><th>Tabelle</th></tr></thead>
-          <tbody>${MWST_ZEILEN.map(([t, txt, s, tab], i) => `<tr><td class="wv-kreuz">${String(i) === String(mwstZeile) ? "☒" : "☐"}</td><td><b>${esc(t)}</b>${txt ? `<br>${esc(txt)}` : ""}</td><td>${esc(s)}</td><td>${esc(tab)}</td></tr>`).join("")}</tbody>
-        </table>
-        <p>Sollten sich die oben angeführten Angaben und Erklärungen des Bauherrn bezüglich der Anwendung des begünstigten MwSt.-Satzes ändern, verpflichtet sich der Bauherr, dies unverzüglich dem beauftragten Unternehmen mitzuteilen. Für falsche und unwahre Erklärungen und für die unterlassene Mitteilung von Änderungen verpflichtet sich der Bauherr, sämtliche damit verbundenen Folgen zu tragen.</p>
-        <p>Für den Fall der Aberkennung der steuerlichen Vorteile durch die Finanzbehörde verpflichtet sich der Bauherr, den beauftragten Unternehmer in jeder Hinsicht schadlos zu halten, die festgestellte Mehrwertsteuer nachzuzahlen und sämtliche Strafen, Zinsen, Spesen und sonstige damit zusammenhängende Kosten zu übernehmen.</p>
-        <p>Laut Art. 5 Abs. 2 DPR 131/86 besteht keine Verpflichtung zur Registrierung dieses Vertrages, da der vorliegende Werkvertrag der MwSt. unterliegt.</p>
-        <p>Das unterfertigte Unternehmen weist darauf hin, dass es aufgrund der Begründung und Ausführung der gegenseitigen Vertragsverhältnisse im Besitz von personenbezogenen Daten über Sie bzw. Ihre Firma ist. Diese werden ausschließlich zum Zwecke der Abwicklung unserer Geschäftstätigkeit verarbeitet; Ihnen stehen alle Rechte laut Datenschutz-Grundverordnung (EU) 2016/679 zu.</p>
-        <p class="wv-unterschrift">Datum <span class="kurz"></span> Unterschrift Auftraggeber <span></span></p>
+      <section class="wv-seite">
+        <div class="wv-band"></div>
+        ${kopfzeile("Werkvertrag")}
+        <div class="wv-abschnitt"><h2><span>3</span>Allgemeine Bestimmungen</h2>
+          <p>${esc(kollektiv)} Soweit hier nicht anders geregelt, gelten die Bestimmungen des Zivilgesetzbuches (Art. 1655 ff. ZGB). Gerichtsstand ist Bozen.</p>
+          <div class="wv-lbl" style="margin-top:10px">Sonstige Vereinbarungen</div>
+          ${sonstiges ? `<div class="wv-ln" style="white-space:pre-line">${esc(sonstiges)}</div>` : `<div class="wv-ln wv-hoch"></div>`.repeat(4)}
+        </div>
+        <div class="wv-unterschriften">
+          <div class="wv-zwei">${feld("Ort", "")}${feld("Datum", dDatum(vertragDatum))}</div>
+          <div class="wv-zwei"><div><div class="wv-sig"></div><small>Unterschrift Auftraggeber</small></div><div><div class="wv-sig"></div><small>Unterschrift Auftragnehmer</small></div></div>
+        </div>
+        ${fuss("Laut Art. 5 Abs. 2 DPR 131/86 keine Registrierungspflicht (Vertrag unterliegt der MwSt.)", 2)}
+      </section>
+
+      <section class="wv-seite">
+        <div class="wv-band"></div>
+        ${kopfzeile("Werkvertrag · Anlage")}
+        <h2 class="wv-h2gross">Erklärung des Auftraggebers zum MwSt.-Satz</h2>
+        <p class="wv-mittel">Der unterfertigte Auftraggeber erklärt unter eigener Verantwortung und in Kenntnis der Folgen unwahrer Erklärungen (Art. 76 D.P.R. 445/2000, Art. 495 StGB), dass die Voraussetzungen für den angekreuzten MwSt.-Satz gegeben sind. Es handelt sich um:</p>
+        <div class="wv-tab">
+          <div class="wv-zeile wv-tabkopf"><span></span><span>Art der Arbeiten</span><span>MwSt.</span><span>Rechtsgrundlage</span></div>
+          ${MWST_ZEILEN.map(([t, d, s, r], i) => `<div class="wv-zeile">${kaestchen(String(i) === String(mwstZeile))}<div><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ""}</div><b>${esc(s)}</b><small>${esc(r)}</small></div>`).join("")}
+        </div>
+        <p class="wv-mittel">Ändern sich diese Angaben, teilt der Auftraggeber dies dem Auftragnehmer unverzüglich mit. Werden die Steuervorteile von der Finanzbehörde aberkannt, trägt der Auftraggeber die nachzuzahlende MwSt. samt Strafen, Zinsen und Spesen und hält den Auftragnehmer schadlos.</p>
+        <p class="wv-klein">Datenschutz: Die personenbezogenen Daten werden nur zur Abwicklung dieses Auftrags verarbeitet (Verordnung (EU) 2016/679).</p>
+        <div class="wv-zwei wv-unten"><div><div class="wv-sig">${esc(dDatum(vertragDatum))}</div><small>Datum</small></div><div><div class="wv-sig"></div><small>Unterschrift Auftraggeber</small></div></div>
+        ${fuss(`Werkvertrag · ${esc(f.name || "")}`, 3)}
       </section>
     </article>`;
 
   const form = $("#wv-form");
-  const feld = async (daten) => { await store.speichern({ ...store.get(id), ...daten }); ansicht(kopf, inhalt, id); };
-  form.werk.onchange = () => feld({ wvWerk: form.werk.value.trim() });
-  form.verrechnung.onchange = () => feld({ wvVerrechnung: form.verrechnung.value.trim() });
-  form.sonstiges.onchange = () => feld({ wvSonstiges: form.sonstiges.value.trim() });
-  form.mwstZeile.onchange = () => feld({ wvMwstZeile: form.mwstZeile.value });
+  const speichern = async (daten) => { await store.speichern({ ...store.get(id), ...daten }); ansicht(kopf, inhalt, id); };
+  form.nr.onchange = () => speichern({ wvNr: form.nr.value.trim() });
+  form.datum.onchange = () => speichern({ wvDatum: form.datum.value });
+  form.werk.onchange = () => speichern({ wvWerk: form.werk.value.trim() });
+  form.art.onchange = () => speichern({ wvArt: form.art.value });
+  form.pauschal.onchange = () => speichern({ wvPauschal: form.pauschal.value.trim() });
+  form.sonstiges.onchange = () => speichern({ wvSonstiges: form.sonstiges.value.trim() });
+  form.mwstZeile.onchange = () => speichern({ wvMwstZeile: form.mwstZeile.value });
   form.onsubmit = (e) => e.preventDefault();
   inhalt.querySelectorAll("[data-kunde]").forEach((k) => (k.onclick = (e) => {
     e.preventDefault();

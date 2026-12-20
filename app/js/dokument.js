@@ -330,6 +330,7 @@ export function firmaFormular() {
       <div class="felder">
         <label class="feld halb"><span>Steuernummer der Firma (bei KG/GmbH meist gleich wie die MwSt.-Nr., nicht die persönliche)</span><input name="steuernr" value="${esc(f.steuernr || "")}"></label>
         <label class="feld halb"><span>USt.-ID</span><input name="ustid" value="${esc(f.ustid || "")}"></label>
+        <label class="feld halb"><span>Vertreten durch (für den Werkvertrag)</span><input name="vertreter" value="${esc(f.vertreter || "")}" placeholder="z.B. Lechner Thomas"></label>
         <label class="feld halb"><span>Telefon / E-Mail (optional)</span><input name="kontakt" value="${esc(f.kontakt || "")}"></label>
         <label class="feld halb"><span>Zahlungsart</span><input name="zahlungsart" value="${esc(f.zahlungsart || "Überweisung Sofort")}"></label>
         <label class="feld"><span>Bank</span><input name="bank" value="${esc(f.bank || "")}"></label>
